@@ -4,7 +4,7 @@
 所有命令只依赖 Python 3.10+ 标准库（pytest 可临时拉取），不联网、不需要容器、不需要私有凭据。
 
 公开仓库：<https://github.com/2060yxz/ch22547-compiler-bugfix>
-交付 commit：见 `git rev-parse HEAD`；`git ls-tree -r --name-only HEAD | wc -l` = 41（含本文件）。
+交付 commit：见 `git rev-parse HEAD`；`git ls-tree -r --name-only HEAD | wc -l` = 44（含本文件与 docs/verify/png/ 三张原始输出截图）。
 
 ```bash
 git clone https://github.com/2060yxz/ch22547-compiler-bugfix ch22547 && cd ch22547
