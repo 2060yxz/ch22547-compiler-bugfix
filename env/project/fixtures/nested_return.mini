@@ -1,0 +1,12 @@
+# A local aggregate stored into a returned object inherits its escape.
+def build() {
+  let rec = {v: 1};
+  let box = {item: rec};
+  return box;
+}
+
+def main() {
+  let b = build();
+  print(b.item.v);
+  return 0;
+}

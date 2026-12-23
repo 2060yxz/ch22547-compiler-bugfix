@@ -1,0 +1,18 @@
+# Stores through a projected field (bag.rows[i] = rec).
+def build(n) {
+  let bag = {rows: [], total: 0};
+  let i = 0;
+  while (i < n) {
+    let rec = {v: i};
+    bag.rows[i] = rec;
+    bag.total = bag.total + rec.v;
+    i = i + 1;
+  }
+  print(bag.total);
+  return 0;
+}
+
+def main() {
+  build(6);
+  return 0;
+}

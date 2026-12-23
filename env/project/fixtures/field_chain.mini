@@ -1,0 +1,13 @@
+# Nested local objects; only the outermost is printed, nothing escapes.
+def build() {
+  let inner = {a: 1, b: 2};
+  let mid = {x: inner};
+  let outer = {y: mid};
+  print(outer.y.x.a + outer.y.x.b);
+  return 0;
+}
+
+def main() {
+  build();
+  return 0;
+}

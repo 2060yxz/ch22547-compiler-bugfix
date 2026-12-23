@@ -1,0 +1,10 @@
+# docker compose run --rm test
+services:
+  test:
+    build: .
+    image: miniesc:perf104
+    working_dir: /app
+    environment:
+      PYTHONPATH: /app/src
+      PYTHONDONTWRITEBYTECODE: "1"
+    command: ["python", "-m", "pytest", "-q"]

@@ -1,0 +1,46 @@
+diff --git a/src/miniesc/escape.py b/src/miniesc/escape.py
+index 13c226c..367d593 100644
+--- a/src/miniesc/escape.py
++++ b/src/miniesc/escape.py
+@@ -116,6 +116,11 @@ class _Analysis:
+                 if found:
+                     return set(found)
+             return set()
++        if isinstance(node, (A.Field, A.Index)):
++            resolved = set()
++            for holder in self.sites_of(node.obj, scopes):
++                resolved |= self.into.get(holder, set())
++            return resolved
+         return set()
+ 
+     def escape(self, sites: Iterable[int]) -> None:
+@@ -125,11 +130,27 @@ class _Analysis:
+ 
+     def contain(self, container: int, values: Iterable[int]) -> None:
+         """Record that ``values`` are stored inside ``container``."""
+-        self.escape(values)
++        values = {value for value in values if value != UNKNOWN}
++        if not values:
++            return
++        if container == UNKNOWN:
++            self.escape(values)
++            return
++        self.into[container] |= values
++        if container in self.escaped:
++            self.escape(values)
+ 
+     def propagate(self) -> bool:
+         """One round of escape propagation across containment edges."""
+-        return False
++        changed = False
++        for container in list(self.into):
++            if container not in self.escaped:
++                continue
++            for value in self.into[container]:
++                if value not in self.escaped:
++                    self.escaped.add(value)
++                    changed = True
++        return changed
+ 
+     # -- walk ------------------------------------------------------------
+     def scan(self, node: object, scopes: tuple) -> None:

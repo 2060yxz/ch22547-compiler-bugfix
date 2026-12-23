@@ -1,0 +1,16 @@
+# The closure outlives the frame, so the cell it captured must be on the heap.
+def make_counter(start) {
+  let cell = {n: start};
+  let bump = fn(d) {
+    cell.n = cell.n + d;
+    return cell.n;
+  };
+  return bump;
+}
+
+def main() {
+  let f = make_counter(10);
+  print(f(5));
+  print(f(7));
+  return 0;
+}

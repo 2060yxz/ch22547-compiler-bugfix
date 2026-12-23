@@ -1,0 +1,12 @@
+# An opaque external call may retain what it is given.
+def build() {
+  let buf = {size: 4, data: [1, 2, 3, 4]};
+  sink(buf);
+  return 0;
+}
+
+def main() {
+  build();
+  print(1);
+  return 0;
+}
