@@ -1,0 +1,21 @@
+# Local aggregate only: nothing here should reach the heap.
+def build(n) {
+  let rows = [];
+  let i = 0;
+  while (i < n) {
+    let rec = {id: i * 7, weight: i + 3};
+    rows[i] = rec;
+    i = i + 1;
+  }
+  print(len(rows));
+  return 0;
+}
+
+def main() {
+  let k = 0;
+  while (k < 4) {
+    build(5);
+    k = k + 1;
+  }
+  return 0;
+}

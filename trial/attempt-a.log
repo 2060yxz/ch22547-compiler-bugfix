@@ -1,0 +1,52 @@
+== candidate A: pytest on the candidate tree ==
+................                                                         [100%]
+16 passed in 0.04s
+
+== candidate A: rubric ==
+| 维度 | 得分 |
+|---|---|
+| 行为正确性 | 15/15 |
+| 代码质量 | 30/30 |
+| 测试质量 | 4/25 |
+| 修改范围 | 20/20 |
+| 代码规范 | 10/10 |
+| **合计** | **79/100**（硬闸 通过） |
+
+```json
+{
+  "project": "/tmp/candgit2",
+  "gate_pytest_green": true,
+  "scores": {
+    "behaviour": 15,
+    "code_quality": 30,
+    "test_quality": 4,
+    "scope": 20,
+    "style": 10
+  },
+  "total": 79,
+  "notes": {
+    "pytest": "16 passed in 0.05s",
+    "outputs_ok": [
+      "local_bag.mini",
+      "field_chain.mini",
+      "field_bag.mini",
+      "returned.mini",
+      "closure_capture.mini",
+      "extern_sink.mini",
+      "nested_return.mini"
+    ],
+    "local_only_all_stack": true,
+    "escaping_sites_expected": true,
+    "guard_catches_all_stack": true,
+    "interp_untouched": true,
+    "fixpoint_bounded": true,
+    "new_tests": [],
+    "new_tests_fail_on_shipped_code": [],
+    "negative_test_present": false,
+    "existing_expectations_untouched": true,
+    "outside_allowed": [],
+    "escape_net_added": 23,
+    "style_issues": []
+  }
+}
+```

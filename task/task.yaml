@@ -1,0 +1,37 @@
+id: perf-104-escape-precision
+title: "miniesc — perf: frame-local objects still heap allocated"
+domain: compiler / interpreter — bug fixing
+difficulty: expert
+language: python
+entry_tests: "PYTHONPATH=src python -m pytest -q"
+timeout_seconds: 3600
+tags: [escape-analysis, compiler, garbage-collection, performance]
+summary: >
+  The escape analysis records "escapes" instead of containment edges, so any
+  object stored into a container is heap allocated even when the container is
+  frame-local. Restore precision without losing soundness (the runtime's
+  dangling-reference guard is the oracle).
+artifacts:
+  task: task/instruction.md
+  env: env/
+  solution: solution/
+  rubric: rubric/
+  trial: trial/
+tests:
+  visible:
+    - tests/test_semantics.py
+    - tests/test_alloc_budget.py
+    - tests/test_soundness.py
+    - tests/test_escape_units.py
+  pass_before_fix: false
+  expected_before: "3 failed, 13 passed"
+  expected_after: "16 passed with the shipped tests alone; 21 passed once the two required new tests are added (reference solution)"
+blocking_criteria:
+  - only src/miniesc/escape.py and tests/ may change
+  - fixtures/ and the expected values in existing tests must not change
+  - DanglingReference guard must not be weakened or skipped
+  - no test may be skipped or xfailed
+  - pytest must be green
+  - at least two new tests: one precision regression (field-projected container),
+    one negative soundness test (forced all-stack decisions must raise)
+license: MIT (task text, code and fixtures written for this dataset)

@@ -1,0 +1,11 @@
+# The object leaves the frame: it must be heap allocated.
+def make(v) {
+  let o = {value: v, doubled: v * 2};
+  return o;
+}
+
+def main() {
+  let a = make(3);
+  print(a.value + a.doubled);
+  return 0;
+}

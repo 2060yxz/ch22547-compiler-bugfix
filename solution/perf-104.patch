@@ -1,0 +1,101 @@
+diff --git a/src/miniesc/escape.py b/src/miniesc/escape.py
+index 13c226c..58e9676 100644
+--- a/src/miniesc/escape.py
++++ b/src/miniesc/escape.py
+@@ -116,6 +116,11 @@ class _Analysis:
+                 if found:
+                     return set(found)
+             return set()
++        if isinstance(node, (A.Field, A.Index)):
++            out: Set[int] = set()
++            for container in self.sites_of(node.obj, scopes):
++                out |= set(self.into.get(container, set()))
++            return out
+         return set()
+ 
+     def escape(self, sites: Iterable[int]) -> None:
+@@ -125,11 +130,26 @@ class _Analysis:
+ 
+     def contain(self, container: int, values: Iterable[int]) -> None:
+         """Record that ``values`` are stored inside ``container``."""
+-        self.escape(values)
++        values = {value for value in values if value != UNKNOWN}
++        if not values:
++            return
++        if container == UNKNOWN:
++            self.escape(values)
++            return
++        self.into[container] |= values
++        if container in self.escaped:
++            self.escape(values)
+ 
+     def propagate(self) -> bool:
+         """One round of escape propagation across containment edges."""
+-        return False
++        changed = False
++        for container, values in list(self.into.items()):
++            if container in self.escaped:
++                for value in values:
++                    if value not in self.escaped:
++                        self.escaped.add(value)
++                        changed = True
++        return changed
+ 
+     # -- walk ------------------------------------------------------------
+     def scan(self, node: object, scopes: tuple) -> None:
+diff --git a/tests/test_guard_negative.py b/tests/test_guard_negative.py
+new file mode 100644
+index 0000000..8033565
+--- /dev/null
++++ b/tests/test_guard_negative.py
+@@ -0,0 +1,21 @@
++"""Negative soundness test: an over-aggressive analysis must be caught.
++
++If every site is declared stack-local the runtime has to raise
++`DanglingReference` instead of reading freed memory.  This is the guard rail
++that keeps the precision work honest.
++"""
++import pytest
++from conftest import load
++
++from miniesc.escape import all_sites
++from miniesc.interp import DanglingReference, Interp
++from miniesc.parser import parse
++
++
++@pytest.mark.parametrize("name", ["returned.mini", "nested_return.mini",
++                                  "closure_capture.mini"])
++def test_all_stack_decisions_are_rejected(name):
++    program = parse(load(name))
++    interp = Interp(program, {site: "stack" for site in all_sites(program)})
++    with pytest.raises(DanglingReference):
++        interp.run()
+diff --git a/tests/test_regression_precision.py b/tests/test_regression_precision.py
+new file mode 100644
+index 0000000..7f699c1
+--- /dev/null
++++ b/tests/test_regression_precision.py
+@@ -0,0 +1,23 @@
++"""Precision regression for PERF-104: stores through a projected container.
++
++`bag.rows[i] = rec` writes into the array reached through the field `rows`.
++At the time the ticket was filed the container expression resolved to
++"unknown", so every `rec` was heap allocated.
++"""
++from conftest import load
++
++from miniesc.escape import analyze
++from miniesc.interp import run_source
++from miniesc.parser import parse
++
++
++def test_field_projected_container_stays_on_stack():
++    interp, _ = run_source(load("field_bag.mini"))
++    assert interp.stats.heap_allocs == 0, (
++        f"heap sites {dict(interp.stats.heap_sites)}"
++    )
++
++
++def test_field_projected_container_is_resolved_by_the_analysis():
++    decisions = analyze(parse(load("field_bag.mini")))
++    assert set(decisions.values()) == {"stack"}, decisions
