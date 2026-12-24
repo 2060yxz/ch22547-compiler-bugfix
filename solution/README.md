@@ -87,22 +87,29 @@ rubric reads the candidate tree through `git diff HEAD` and
 
 ## Apply
 
+From the **repository root** of the clone (the patch paths are relative to
+`env/project`):
+
 ```bash
-# the patch paths are relative to env/project, so apply it from inside env/project
-cd env/project
-git apply ../../solution/perf-104.patch
-PYTHONPATH=src uv run --with pytest python -m pytest -q     # -> 21 passed
+git apply --directory=env/project solution/perf-104.patch
+cd env/project && PYTHONPATH=src uv run --with pytest python -m pytest -q   # -> 21 passed
 ```
 
-(Inside a git checkout `git apply` resolves the patch paths against the **repo
-root**, so run it from `env/project` — the directory that holds `src/`. From
-the repo root use `git apply --directory=env/project solution/perf-104.patch`,
-which is the same patch applied to the same tree.)
+Or let the shipped script do all of it — it copies the tree to a temp
+directory, `git init`s it, applies the patch there and prints the pytest
+results and the rubric score (3 failed / 13 passed -> 21 passed -> 100/100):
 
-> Note: `cd env/project && git apply ../../solution/perf-104.patch` silently
-> skips inside a git checkout (git resolves the patch paths against the repo
-> root, where `src/miniesc/escape.py` does not exist) — it exits 0 and changes
-> nothing. Use the `--directory=env/project` form above, or `bash scripts/verify.sh`
-> (it copies the tree to a temp dir, `git init`s there and applies the patch itself).
-> Outside a git checkout (plain unzip of the delivery zip) the plain form works,
-> because git then applies the paths relative to the current directory.
+```bash
+bash scripts/verify.sh
+```
+
+> **Which form works where.** Inside a git checkout `git apply` resolves the
+> patch paths against the **repository root**, where `src/miniesc/escape.py`
+> does not exist. So in the clone, `cd env/project && git apply
+> ../../solution/perf-104.patch` exits 0, prints nothing and changes nothing —
+> the patch is silently skipped. Use the `--directory=env/project` form above.
+> The `cd env/project && git apply ../../solution/perf-104.patch` form does work
+> when `env/project` is itself a git checkout (e.g. `git init` inside it), and
+> also outside any git repo (a plain unzip of the delivery zip), because git
+> then resolves the paths against the current directory.
+
