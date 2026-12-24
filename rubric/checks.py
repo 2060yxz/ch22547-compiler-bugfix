@@ -57,14 +57,18 @@ def git(project: Path, *args):
 
 
 def changed_files(project: Path):
-    out = git(project, "diff", "--name-only", "HEAD").stdout.split()
-    untracked = git(project, "ls-files", "--others", "--exclude-standard").stdout.split()
+    # --relative keeps the paths relative to the project directory, so the
+    # checker gives the same answer whether the project is its own git
+    # repository or a subdirectory of a bigger one.
+    out = git(project, "diff", "--name-only", "--relative", "HEAD").stdout.split()
+    untracked = git(project, "ls-files", "--others", "--exclude-standard",
+                    "--", ".").stdout.split()
     return sorted(set(out) | set(untracked))
 
 
 def numstat(project: Path):
     rows = {}
-    for line in git(project, "diff", "--numstat", "HEAD").stdout.splitlines():
+    for line in git(project, "diff", "--numstat", "--relative", "HEAD").stdout.splitlines():
         added, removed, name = line.split("\t")
         rows[name] = (int(added) if added.isdigit() else 0,
                       int(removed) if removed.isdigit() else 0)
@@ -72,9 +76,10 @@ def numstat(project: Path):
 
 
 def added_lines(project: Path):
-    lines = [ln[1:] for ln in git(project, "diff", "-U0", "HEAD").stdout.splitlines()
+    lines = [ln[1:] for ln in git(project, "diff", "-U0", "--relative", "HEAD").stdout.splitlines()
              if ln.startswith("+") and not ln.startswith("+++")]
-    for name in git(project, "ls-files", "--others", "--exclude-standard").stdout.split():
+    for name in git(project, "ls-files", "--others", "--exclude-standard",
+                    "--", ".").stdout.split():
         path = project / name
         if path.is_file() and "__pycache__" not in name:
             lines.extend(path.read_text(encoding="utf-8", errors="replace").splitlines())
@@ -149,14 +154,35 @@ def new_test_names(project: Path):
     return names
 
 
+def shipped_tree_at_tmp(project: Path, tmp: Path):
+    """Extract the shipped (HEAD) version of the project tree into tmp/.
+
+    Works whether the project is its own git repository or a subdirectory of a
+    bigger one: the project directory is located inside the archive and
+    extracted at the root of tmp, so the extracted tree always looks the same.
+    """
+    top = git(project, "rev-parse", "--show-toplevel").stdout.strip()
+    prefix = git(project, "rev-parse", "--show-prefix").stdout.strip()
+    cwd = Path(top) if top else project
+    strip = len(prefix.strip("/").split("/")) if prefix.strip("/") else 0
+    args = ["git", "archive", "HEAD"]
+    if prefix.strip("/"):
+        args += ["--", prefix.strip("/")]
+    archive = subprocess.run(args, cwd=str(cwd), capture_output=True,
+                             check=True).stdout
+    cmd = ["tar", "-x", "-C", str(tmp)]
+    if strip:
+        cmd += ["--strip-components=%d" % strip]
+    subprocess.run(cmd, input=archive, check=True)
+
+
 def revert_and_run_new_tests(project: Path, names):
     """Copy the shipped tree, overlay candidate tests, run only the new tests."""
     if not names:
         return []
     tmp = Path(tempfile.mkdtemp(prefix="rubric-"))
     try:
-        archive = git(project, "archive", "HEAD").stdout.encode()
-        subprocess.run(["tar", "-x", "-C", str(tmp)], input=archive, check=True)
+        shipped_tree_at_tmp(project, tmp)
         cand_tests = project / "tests"
         shutil.rmtree(tmp / "tests", ignore_errors=True)
         shutil.copytree(cand_tests, tmp / "tests", dirs_exist_ok=False)
