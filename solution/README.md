@@ -88,10 +88,16 @@ rubric reads the candidate tree through `git diff HEAD` and
 ## Apply
 
 ```bash
-# from the repo root: the patch paths are relative to env/project
-git apply --directory=env/project solution/perf-104.patch
-cd env/project && PYTHONPATH=src python -m pytest -q     # -> 21 passed
+# the patch paths are relative to env/project, so apply it from inside env/project
+cd env/project
+git apply ../../solution/perf-104.patch
+PYTHONPATH=src uv run --with pytest python -m pytest -q     # -> 21 passed
 ```
+
+(Inside a git checkout `git apply` resolves the patch paths against the **repo
+root**, so run it from `env/project` — the directory that holds `src/`. From
+the repo root use `git apply --directory=env/project solution/perf-104.patch`,
+which is the same patch applied to the same tree.)
 
 > Note: `cd env/project && git apply ../../solution/perf-104.patch` silently
 > skips inside a git checkout (git resolves the patch paths against the repo
