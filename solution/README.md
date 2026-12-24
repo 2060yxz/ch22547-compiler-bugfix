@@ -79,9 +79,24 @@ instead of corrupting memory. `tests/test_guard_negative.py` pins that down.
 `pytest`: 3 failed / 13 passed before → **21 passed** after.
 Rubric on this patch: **100/100**. Raw output in `docs/verification-log.md`.
 
+Both numbers reproduce only when (a) `pytest` is runnable for the interpreter
+you use (`uv run --with pytest python -m pytest -q` if needed) and (b) the
+project directory is a git checkout whose HEAD is the shipped tree — the
+rubric reads the candidate tree through `git diff HEAD` and
+`git ls-files --others`. `scripts/verify.sh` sets both up for you.
+
 ## Apply
 
 ```bash
-cd env/project && git apply ../../solution/perf-104.patch   # patch paths are relative to env/project
-PYTHONPATH=src python -m pytest -q
+# from the repo root: the patch paths are relative to env/project
+git apply --directory=env/project solution/perf-104.patch
+cd env/project && PYTHONPATH=src python -m pytest -q     # -> 21 passed
 ```
+
+> Note: `cd env/project && git apply ../../solution/perf-104.patch` silently
+> skips inside a git checkout (git resolves the patch paths against the repo
+> root, where `src/miniesc/escape.py` does not exist) — it exits 0 and changes
+> nothing. Use the `--directory=env/project` form above, or `bash scripts/verify.sh`
+> (it copies the tree to a temp dir, `git init`s there and applies the patch itself).
+> Outside a git checkout (plain unzip of the delivery zip) the plain form works,
+> because git then applies the paths relative to the current directory.

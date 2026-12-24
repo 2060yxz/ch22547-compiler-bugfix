@@ -32,14 +32,28 @@ instead of silently corrupting memory.
 
 ```bash
 # tests (3 expected failures on the shipped tree: that is the task)
-cd env/project && PYTHONPATH=src python -m pytest -q
+cd env/project && PYTHONPATH=src uv run --with pytest python -m pytest -q
 
 # allocation report
 cd env/project && PYTHONPATH=src python -m miniesc.cli stats fixtures/*.mini
 
-# apply the reference fix and check everything
+# apply the reference fix and check everything (shipped tree -> patch -> tests -> rubric)
 bash scripts/verify.sh
 ```
+
+`scripts/verify.sh` is the one-command reproduction: it copies the tree to a
+temp directory, `git init`s it, applies the reference patch there and prints the
+pytest results and the rubric score (3 failed / 13 passed -> 21 passed ->
+100/100).
+
+`pytest` is not part of the Python standard library. If `python -m pytest`
+fails with "No module named pytest", run the tests through
+`uv run --with pytest python -m pytest -q` (as above) — `uv` is the only
+requirement, no network access needed beyond the first package download.
+The same applies to `rubric/checks.py`: run it as
+`uv run --with pytest python rubric/checks.py --project env/project`, otherwise
+it reports 0/100 with `"pytest": "no output"` because it could not run the
+suite at all.
 
 Docker (provided, **not executed in this environment** — the build machine has no
 docker daemon; everything above was run with the local Python 3.13.5):
