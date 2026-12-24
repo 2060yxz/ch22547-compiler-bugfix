@@ -28,6 +28,27 @@ while a precise analysis needs 0. The runtime's dangling-reference guard keeps
 the fix honest: promoting a genuinely escaping object raises `DanglingReference`
 instead of silently corrupting memory.
 
+## Which commands reproduce the published numbers
+
+| what you want | command | expected |
+|---|---|---|
+| the three expected failures on the shipped tree | `cd env/project && PYTHONPATH=src uv run --with pytest python -m pytest -q` | `3 failed, 13 passed` |
+| allocation report | `cd env/project && PYTHONPATH=src python -m miniesc.cli stats fixtures/*.mini` | local_bag heap 20, field_chain 2, field_bag 7 |
+| reference fix -> all green + rubric score, in one shot | `bash scripts/verify.sh` | `3 failed, 13 passed` then `21 passed` then rubric `total: 100` |
+
+`scripts/verify.sh` is the reproduction of record: it copies `env/project` to a
+temp directory, `git init`s it, applies `solution/perf-104.patch` there and
+prints the pytest results and the rubric score. Everything it prints is
+reproduced verbatim in `docs/verification-log.md`.
+
+Two environment requirements, both satisfied by `uv`:
+* `pytest` is not in the Python standard library — use
+  `uv run --with pytest python -m pytest -q` (or `pip install pytest`).
+* `rubric/checks.py` reads the graded tree with `git diff HEAD` and
+  `git ls-files --others`, so the tree it is pointed at must be a git checkout
+  whose HEAD is the shipped tree. Point it at a plain unzip and it reports
+  73/100 instead of 100/100, for the same tree and the same patch.
+
 ## Run it
 
 ```bash
