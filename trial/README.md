@@ -9,25 +9,29 @@
 ## 复跑
 
 ```bash
-rm -rf /tmp/trial && git clone <repo> /tmp/trial && cd /tmp/trial
-git apply --directory=env/project trial/candidate_a.diff
-cd env/project
-PYTHONPATH=src python -m pytest -q          # 16 passed
-uv run --with pytest python3 ../../rubric/checks.py --project .   # 79/100
+rm -rf /tmp/trial && git clone <repo> /tmp/trial
+
+# the graded tree must be its own git checkout with the shipped tree committed
+cp -r /tmp/trial/env/project /tmp/trial-env && cd /tmp/trial-env
+git init -q . && git add -A && git commit -qm shipped
+
+git apply /tmp/trial/trial/candidate_a.diff     # -> src/miniesc/escape.py, +23/-2
+PYTHONPATH=src uv run --with pytest python -m pytest -q                       # 16 passed
+uv run --with pytest python /tmp/trial/rubric/checks.py --project .           # 79/100
 ```
 
 Two things to know before you run this:
 
 1. `git apply ../../trial/candidate_a.diff` **from inside `env/project`** exits 0
    and changes nothing when the tree is a git checkout (git resolves the patch
-   paths against the repo root). Use `--directory=env/project` from the repo
-   root, as above.
+   paths against the repo root). Apply the patch from the directory that holds
+   the `src/` tree, as above.
 2. `rubric/checks.py` reads the candidate tree with `git diff HEAD` and
-   `git ls-files --others`, so the tree must be a git checkout with the shipped
-   tree committed. Unzip the delivery zip without `git init` and the same
-   command reports **73/100** instead of 79/100 — the reference fix scores
-   73/100 there instead of 100/100. `git init && git add -A && git commit` in
-   `env/project` first, then it reproduces the published numbers.
+   `git ls-files --others`, so the tree must be a git checkout whose HEAD is
+   the shipped tree — hence the `git init` + commit above. On a plain unzip of
+   the delivery zip (no `.git`), the same command reports **73/100** instead of
+   79/100, and the reference fix scores 73/100 instead of 100/100.
+   `scripts/verify.sh` does all of this for you in a temp directory.
 
 ## 局限
 
