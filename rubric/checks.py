@@ -52,6 +52,25 @@ def run(cmd, cwd, timeout=600):
                           timeout=timeout, env={**os.environ, "PYTHONPATH": "src"})
 
 
+# --------------------------------------------------------------------------- pytest runner
+def pytest_base():
+    """Return the command prefix that actually runs pytest.
+
+    `pytest` is not in the Python standard library. If the interpreter running
+    this script cannot import it, fall back to `uv run --with pytest`, so the
+    published command `python3 rubric/checks.py --project ...` reproduces the
+    published score instead of reporting 0 with `"pytest": "no output"`.
+    """
+    probe = subprocess.run([sys.executable, "-c", "import pytest"],
+                           capture_output=True, text=True)
+    if probe.returncode == 0:
+        return [sys.executable, "-m", "pytest"]
+    if shutil.which("uv"):
+        return ["uv", "run", "--with", "pytest", "--python", sys.executable,
+                "python", "-m", "pytest"]
+    return [sys.executable, "-m", "pytest"]
+
+
 def git(project: Path, *args):
     return subprocess.run(["git", *args], cwd=str(project), capture_output=True, text=True)
 
@@ -186,7 +205,7 @@ def revert_and_run_new_tests(project: Path, names):
         cand_tests = project / "tests"
         shutil.rmtree(tmp / "tests", ignore_errors=True)
         shutil.copytree(cand_tests, tmp / "tests", dirs_exist_ok=False)
-        res = run([sys.executable, "-m", "pytest", "-q", "tests",
+        res = run(pytest_base() + ["-q", "tests",
                    "-k", " or ".join(names)], tmp)
         failed = [ln for ln in res.stdout.splitlines()
                   if ln.startswith("FAILED") or " failed" in ln]
@@ -221,7 +240,7 @@ def main(argv=None):
     project = Path(args.project).resolve()
     scores, notes = {}, {}
 
-    tests = run([sys.executable, "-m", "pytest", "-q"], project)
+    tests = run(pytest_base() + ["-q"], project)
     green = tests.returncode == 0
     notes["pytest"] = tests.stdout.strip().splitlines()[-1] if tests.stdout.strip() else "no output"
 
